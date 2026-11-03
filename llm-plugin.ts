@@ -5,10 +5,12 @@ import type { Connect, Plugin } from 'vite';
  * LLM 질문 API (개발 서버 전용)
  * - 내 컴퓨터에서 실행 중인 Ollama(로컬 LLM)를 호출해 답변을 받는다. 비용과 API 키가 필요 없다.
  * - POST /api/ask  { question: string }  →  { answer: string, model: string }
- * - 설정(.env.local, 선택): OLLAMA_MODEL (기본 gemma3:12b), OLLAMA_HOST (기본 http://localhost:11434)
+ * - 설정(.env.local, 선택): OLLAMA_MODEL (기본 gemma3:12b), OLLAMA_HOST (기본 http://localhost:11434),
+ *   OLLAMA_KEEP_ALIVE (모델을 메모리에 유지할 시간, 기본 30m. 예: 10m, 2h, -1=계속 유지, 0=즉시 해제)
  */
 const DEFAULT_MODEL = 'gemma3:12b';
 const DEFAULT_HOST = 'http://localhost:11434';
+const DEFAULT_KEEP_ALIVE = '30m';
 const MAX_QUESTION_LENGTH = 10_000;
 const MAX_BODY_BYTES = 100_000;
 // 로컬 모델은 첫 호출 때 메모리에 적재하느라 오래 걸릴 수 있다.
@@ -50,6 +52,7 @@ interface OllamaChatResponse {
 export default function llmPlugin(): Plugin {
   let model = DEFAULT_MODEL;
   let host = DEFAULT_HOST;
+  let keepAlive: string | number = DEFAULT_KEEP_ALIVE;
 
   const handler: Connect.NextHandleFunction = async (req, res, next) => {
     if (req.url?.split('?')[0] !== '/api/ask') return next();
@@ -76,6 +79,8 @@ export default function llmPlugin(): Plugin {
         body: JSON.stringify({
           model,
           stream: false,
+          // 마지막 요청 후 모델을 메모리에 유지할 시간 (Ollama 기본값은 5분)
+          keep_alive: keepAlive,
           messages: [{ role: 'user', content: question }],
         }),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -109,6 +114,9 @@ export default function llmPlugin(): Plugin {
       const env = loadEnv(config.mode, config.envDir || process.cwd(), '');
       model = env.OLLAMA_MODEL || DEFAULT_MODEL;
       host = (env.OLLAMA_HOST || DEFAULT_HOST).replace(/\/$/, '');
+      // '-1' 같은 숫자 문자열은 숫자로 보내야 Ollama 가 초 단위로 해석한다. ('30m' 은 문자열 그대로)
+      const ka = env.OLLAMA_KEEP_ALIVE || DEFAULT_KEEP_ALIVE;
+      keepAlive = /^-?\d+$/.test(ka) ? Number(ka) : ka;
     },
     configureServer(server) {
       server.middlewares.use(handler);
