@@ -1,5 +1,6 @@
 import classNames from 'classnames/bind';
 import style from '../../App.module.css';
+import styled, { css } from 'styled-components';
  
 export default function App() {
     /** 
@@ -26,10 +27,40 @@ export default function App() {
     // const btnClass = classNames('btn', { 'is-active': isActive });
 
     const cx = classNames.bind(style);
-    
+    /**
+     * styled-components
+     * CSS-in-JS 라이브러리로, 컴포넌트 내부에서 직접 스타일을 정의할 수 있습니다.
+     * npm i styled-components
+     */
+    const StyledButton1 = styled.button`
+        background-color: #007bff;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 5px;
+        cursor: pointer;
+    `;
+    /**
+     * 동적 스타일
+     * 
+     */
+    const StyledButton2 = styled.button<{ $primary?: boolean }>`
+        border: none;
+        padding: 10px 20px;
+        border-radius: 5px;
+        cursor: pointer;
+        ${(props) =>
+            props.$primary &&
+            css`
+                background-color: #28a745;
+                color: white;
+        `}
+    `;
     return (
         <>
             <button className={cx('btn', { 'is-active': isActive })}>App button</button>
+            <StyledButton1>Styled Button</StyledButton1>
+            <StyledButton2 $primary={true}>Styled Primary Button</StyledButton2><nav></nav>
         </>
     );
 }
