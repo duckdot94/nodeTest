@@ -5,6 +5,8 @@ import EventApp from './components/event/App';
 import StateApp from './components/state/App';
 import StyleApp from './components/style/App';
 import FormApp from './components/form/App';
+import LogApp from './components/log/App';
+import LlmApp from './components/llm/App';
 
 /**
  * 메뉴 목록
@@ -22,6 +24,8 @@ const MENUS: MenuItem[] = [
   { path: '/state', label: '상태', component: StateApp },
   { path: '/style', label: '스타일링', component: StyleApp },
   { path: '/form', label: '폼 제어', component: FormApp },
+  { path: '/log', label: '로그 조회', component: LogApp },
+  { path: '/llm', label: 'LLM 질문하기', component: LlmApp },
 ];
 
 export default function App() {
